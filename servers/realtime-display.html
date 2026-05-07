@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 LIVE TEAM DISPLAY - REAL API CALLS</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            color: #e0e6ed;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: rgba(10, 14, 39, 0.9);
+            padding: 20px;
+            border-bottom: 2px solid #667eea;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid #10b981;
+            border-radius: 20px;
+            margin-top: 10px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .controls {
+            padding: 20px;
+            background: rgba(30, 41, 59, 0.5);
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-trigger {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-trigger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-clear {
+            background: #475569;
+            color: white;
+        }
+        
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            flex-grow: 1;
+        }
+        
+        .model-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+        
+        .model-card.active {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+            animation: glow 0.5s;
+        }
+        
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px rgba(102, 126, 234, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.8); }
+            100% { box-shadow: 0 0 5px rgba(102, 126, 234, 0.5); }
+        }
+        
+        .model-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        
+        .model-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #e0e6ed;
+        }
+        
+        .model-status {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-idle { background: #475569; }
+        .status-calling { background: #f59e0b; animation: pulse 1s infinite; }
+        .status-success { background: #10b981; }
+        .status-error { background: #ef4444; }
+        
+        .api-log {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            padding: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #475569;
+        }
+        
+        .log-call { border-left-color: #f59e0b; }
+        .log-response { border-left-color: #10b981; }
+        .log-error { border-left-color: #ef4444; }
+        
+        .task-input {
+            flex: 1;
+            padding: 10px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+        }
+        
+        .event-feed {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 350px;
+            max-height: 300px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #667eea;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .event-header {
+            background: #667eea;
+            color: white;
+            padding: 10px;
+            font-weight: bold;
+        }
+        
+        .events-list {
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        
+        .event-item {
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 6px;
+            padding: 8px;
+            margin: 5px 0;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎯 LIVE AI TEAM COLLABORATION</h1>
+        <div class="status">
+            <div class="status-dot"></div>
+            <span id="connection-status">Connected to Live Server</span>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <input type="text" class="task-input" id="task-input" 
+               placeholder="Enter task for the team..." 
+               value="Fix the customer client performance issues">
+        <button class="btn-trigger" onclick="triggerCollaboration()">
+            🚀 Deploy Team (Real APIs)
+        </button>
+        <button class="btn-clear" onclick="clearLogs()">🗑️ Clear</button>
+    </div>
+    
+    <div class="models-grid">
+        <div class="model-card" id="model-CLAUDE">
+            <div class="model-header">
+                <span class="model-name">🧠 CLAUDE (Lead)</span>
+                <span class="model-status status-idle">Orchestrating</span>
+            </div>
+            <div class="api-log" id="log-CLAUDE"></div>
+        </div>
+        
+        <div class="model-card" id="model-LLAMA">
+            <div class="model-header">
+                <span class="model-name">🦙 LLAMA 3.3 70B</span>
+                <span class="model-status status-idle">Idle</span>
+            </div>
+            <div class="api-log" id="log-LLAMA"></div>
+        </div>
+        
+        <div class="model-card" id="model-GROK">
+            <div class="model-header">
+                <span class="model-name">⚡ GROK Code Fast</span>
+                <span class="model-status status-idle">Idle</span>
+            </div>
+            <div class="api-log" id="log-GROK"></div>
+        </div>
+        
+        <div class="model-card" id="model-GEMINI">
+            <div class="model-header">
+                <span class="model-name">✨ GEMINI Flash</span>
+                <span class="model-status status-idle">Idle</span>
+            </div>
+            <div class="api-log" id="log-GEMINI"></div>
+        </div>
+        
+        <div class="model-card" id="model-CHATGPT_MINI">
+            <div class="model-header">
+                <span class="model-name">💬 ChatGPT 5.0 Mini</span>
+                <span class="model-status status-idle">Idle</span>
+            </div>
+            <div class="api-log" id="log-CHATGPT_MINI"></div>
+        </div>
+        
+        <div class="model-card" id="model-COPILOT">
+            <div class="model-header">
+                <span class="model-name">🔍 GitHub Copilot</span>
+                <span class="model-status status-idle">Idle</span>
+            </div>
+            <div class="api-log" id="log-COPILOT"></div>
+        </div>
+    </div>
+    
+    <div class="event-feed">
+        <div class="event-header">📡 Live Events</div>
+        <div class="events-list" id="events-list"></div>
+    </div>
+    
+    <script>
+        // Connect to SSE
+        const eventSource = new EventSource('http://localhost:3456/events');
+        
+        eventSource.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            handleEvent(data);
+        };
+        
+        eventSource.onerror = (error) => {
+            document.getElementById('connection-status').textContent = 'Disconnected - Refresh page';
+            document.querySelector('.status-dot').style.background = '#ef4444';
+        };
+        
+        function handleEvent(data) {
+            // Add to event feed
+            const eventsList = document.getElementById('events-list');
+            const eventItem = document.createElement('div');
+            eventItem.className = 'event-item';
+            eventItem.textContent = `[${new Date().toLocaleTimeString()}] ${data.type}: ${data.message || data.model || ''}`;
+            eventsList.insertBefore(eventItem, eventsList.firstChild);
+            
+            // Handle different event types
+            if (data.type === 'api_call') {
+                const card = document.getElementById(`model-${data.model}`);
+                if (card) {
+                    card.classList.add('active');
+                    card.querySelector('.model-status').className = 'model-status status-calling';
+                    card.querySelector('.model-status').textContent = 'Calling API...';
+                    
+                    const log = document.getElementById(`log-${data.model}`);
+                    const entry = document.createElement('div');
+                    entry.className = 'log-entry log-call';
+                    entry.textContent = `→ ${data.message}`;
+                    log.appendChild(entry);
+                    log.scrollTop = log.scrollHeight;
+                }
+            }
+            
+            if (data.type === 'api_response') {
+                const card = document.getElementById(`model-${data.model}`);
+                if (card) {
+                    const statusClass = data.status === 'success' ? 'status-success' : 'status-error';
+                    card.querySelector('.model-status').className = `model-status ${statusClass}`;
+                    card.querySelector('.model-status').textContent = data.status === 'success' ? 'Response Received' : 'Error';
+                    
+                    const log = document.getElementById(`log-${data.model}`);
+                    const entry = document.createElement('div');
+                    entry.className = `log-entry ${data.status === 'success' ? 'log-response' : 'log-error'}`;
+                    entry.textContent = `← ${data.response || data.error}`;
+                    log.appendChild(entry);
+                    log.scrollTop = log.scrollHeight;
+                    
+                    setTimeout(() => {
+                        card.classList.remove('active');
+                    }, 1000);
+                }
+            }
+            
+            if (data.type === 'delegation') {
+                const claudeLog = document.getElementById('log-CLAUDE');
+                Object.entries(data.delegation).forEach(([model, task]) => {
+                    const entry = document.createElement('div');
+                    entry.className = 'log-entry';
+                    entry.textContent = `→ ${model}: ${task.substring(0, 50)}...`;
+                    claudeLog.appendChild(entry);
+                });
+            }
+        }
+        
+        function triggerCollaboration() {
+            const task = document.getElementById('task-input').value;
+            
+            // Clear previous logs
+            document.querySelectorAll('.api-log').forEach(log => log.innerHTML = '');
+            document.querySelectorAll('.model-status').forEach(status => {
+                status.className = 'model-status status-idle';
+                status.textContent = 'Processing...';
+            });
+            
+            // Send request to trigger real APIs
+            fetch('http://localhost:3456/collaborate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ task })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Collaboration result:', data);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        }
+        
+        function clearLogs() {
+            document.querySelectorAll('.api-log').forEach(log => log.innerHTML = '');
+            document.getElementById('events-list').innerHTML = '';
+        }
+        
+        // Auto-trigger on load for demo
+        setTimeout(() => {
+            console.log('Ready to trigger real API calls!');
+        }, 1000);
+    </script>
+</body>
+</html>

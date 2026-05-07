@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REAL-TIME LLM COLLABORATION HUB</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid #00ff88;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .status-bar {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff0000;
+            box-shadow: 0 0 5px currentColor;
+        }
+
+        .status-indicator.connected {
+            background: #00ff00;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr) auto;
+            gap: 10px;
+            padding: 10px;
+            height: calc(100vh - 200px);
+        }
+
+        .llm-box {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid;
+            border-radius: 8px;
+            padding: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .llm-box.claude {
+            border-color: #4a9eff;
+            background: linear-gradient(135deg, rgba(74, 158, 255, 0.1), rgba(0, 0, 0, 0.6));
+        }
+
+        .llm-box.llama {
+            border-color: #ff9f4a;
+            background: linear-gradient(135deg, rgba(255, 159, 74, 0.1), rgba(0, 0, 0, 0.6));
+        }
+
+        .llm-box.grok {
+            border-color: #ff4a9e;
+            background: linear-gradient(135deg, rgba(255, 74, 158, 0.1), rgba(0, 0, 0, 0.6));
+        }
+
+        .llm-box.gemini {
+            border-color: #9e4aff;
+            background: linear-gradient(135deg, rgba(158, 74, 255, 0.1), rgba(0, 0, 0, 0.6));
+        }
+
+        .llm-box.chatgpt {
+            border-color: #4aff9e;
+            background: linear-gradient(135deg, rgba(74, 255, 158, 0.1), rgba(0, 0, 0, 0.6));
+        }
+
+        .llm-box.copilot {
+            border-color: #ffff4a;
+            background: linear-gradient(135deg, rgba(255, 255, 74, 0.1), rgba(0, 0, 0, 0.6));
+        }
+
+        .llm-header {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .llm-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #666;
+        }
+
+        .llm-status.active {
+            background: #00ff00;
+            animation: pulse 1s infinite;
+        }
+
+        .llm-messages {
+            height: calc(100% - 30px);
+            overflow-y: auto;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .message {
+            margin-bottom: 5px;
+            padding: 3px;
+            border-left: 2px solid;
+            padding-left: 8px;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .consensus-box {
+            grid-column: span 3;
+            background: rgba(0, 50, 0, 0.3);
+            border: 2px solid #00ff88;
+            max-height: 150px;
+        }
+
+        .control-panel {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-top: 2px solid #00ff88;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .input-area {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid #00ff88;
+            color: #fff;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #00ff88, #00aa55);
+            border: none;
+            color: #000;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 136, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 12px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 10px;
+        }
+
+        .stat-value {
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .processing-indicator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, currentColor, transparent);
+            animation: scan 2s linear infinite;
+            opacity: 0;
+        }
+
+        .processing-indicator.active {
+            opacity: 1;
+        }
+
+        @keyframes scan {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .token-cost {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            font-size: 14px;
+            color: #ffff00;
+            font-weight: bold;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00ff88;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚀 REAL-TIME LLM COLLABORATION HUB</h1>
+        <div class="token-cost">💰 $<span id="totalCost">0.0000</span></div>
+        <div class="status-bar">
+            <div class="status-indicator" id="mainStatus"></div>
+            <span style="font-size: 12px;">LIVE</span>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- Row 1 -->
+        <div class="llm-box claude" id="claude-box">
+            <div class="processing-indicator"></div>
+            <div class="llm-header">
+                <span>🧠 CLAUDE [LEAD]</span>
+                <div class="llm-status" id="claude-status"></div>
+            </div>
+            <div class="llm-messages" id="claude-messages"></div>
+        </div>
+
+        <div class="llm-box llama" id="llama-box">
+            <div class="processing-indicator"></div>
+            <div class="llm-header">
+                <span>🦙 LLAMA 3.3 70B [CODE GEN]</span>
+                <div class="llm-status" id="llama-status"></div>
+            </div>
+            <div class="llm-messages" id="llama-messages"></div>
+        </div>
+
+        <div class="llm-box grok" id="grok-box">
+            <div class="processing-indicator"></div>
+            <div class="llm-header">
+                <span>⚡ GROK FAST 1 [OPTIMIZER]</span>
+                <div class="llm-status" id="grok-status"></div>
+            </div>
+            <div class="llm-messages" id="grok-messages"></div>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="llm-box gemini" id="gemini-box">
+            <div class="processing-indicator"></div>
+            <div class="llm-header">
+                <span>✨ GEMINI 2.0 FLASH [TESTING]</span>
+                <div class="llm-status" id="gemini-status"></div>
+            </div>
+            <div class="llm-messages" id="gemini-messages"></div>
+        </div>
+
+        <div class="llm-box chatgpt" id="chatgpt-box">
+            <div class="processing-indicator"></div>
+            <div class="llm-header">
+                <span>💬 CHATGPT 5.0 MINI [DOCS]</span>
+                <div class="llm-status" id="chatgpt-status"></div>
+            </div>
+            <div class="llm-messages" id="chatgpt-messages"></div>
+        </div>
+
+        <div class="llm-box copilot" id="copilot-box">
+            <div class="processing-indicator"></div>
+            <div class="llm-header">
+                <span>🔍 GITHUB COPILOT [REVIEW]</span>
+                <div class="llm-status" id="copilot-status"></div>
+            </div>
+            <div class="llm-messages" id="copilot-messages"></div>
+        </div>
+
+        <!-- Consensus -->
+        <div class="llm-box consensus-box">
+            <div class="llm-header">
+                <span>📊 CONSENSUS OUTPUT</span>
+                <div class="llm-status active"></div>
+            </div>
+            <div class="llm-messages" id="consensus-messages"></div>
+        </div>
+    </div>
+
+    <div class="control-panel">
+        <div class="input-area">
+            <input type="text" id="taskInput" placeholder="Enter task for 6-AI collaboration..." 
+                   value="Fix the array bounds error in processData function">
+            <button id="startBtn" onclick="startRealCollaboration()">START COLLABORATION</button>
+        </div>
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-label">MODELS</span>
+                <span class="stat-value" id="activeModels">0/6</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">TOKENS</span>
+                <span class="stat-value" id="tokenCount">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">TIME</span>
+                <span class="stat-value" id="elapsedTime">0s</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let totalCost = 0;
+        let tokenCount = 0;
+        let startTime = null;
+        let activeModels = 0;
+
+        // WebSocket or polling connection to backend
+        let eventSource = null;
+
+        function updateStatus(model, status) {
+            const statusEl = document.getElementById(`${model}-status`);
+            if (statusEl) {
+                statusEl.classList.toggle('active', status === 'active');
+            }
+        }
+
+        function addMessage(model, message, type = 'normal') {
+            const messagesEl = document.getElementById(`${model}-messages`);
+            if (messagesEl) {
+                const messageEl = document.createElement('div');
+                messageEl.className = 'message';
+                messageEl.style.borderColor = type === 'error' ? '#ff0000' : 
+                                             type === 'success' ? '#00ff00' : '#00ff88';
+                
+                const timestamp = new Date().toLocaleTimeString();
+                messageEl.innerHTML = `<span style="color: #666">[${timestamp}]</span> ${message}`;
+                messagesEl.appendChild(messageEl);
+                messagesEl.scrollTop = messagesEl.scrollHeight;
+            }
+        }
+
+        function setProcessing(model, isProcessing) {
+            const box = document.getElementById(`${model}-box`);
+            if (box) {
+                const indicator = box.querySelector('.processing-indicator');
+                indicator.classList.toggle('active', isProcessing);
+            }
+        }
+
+        async function startCollaboration() {
+            const task = document.getElementById('taskInput').value;
+            if (!task) return;
+
+            // Reset UI
+            document.querySelectorAll('.llm-messages').forEach(el => el.innerHTML = '');
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('mainStatus').classList.add('connected');
+            
+            totalCost = 0;
+            tokenCount = 0;
+            activeModels = 0;
+            startTime = Date.now();
+
+            // Start timer
+            const timerInterval = setInterval(() => {
+                if (startTime) {
+                    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                    document.getElementById('elapsedTime').textContent = `${elapsed}s`;
+                }
+            }, 100);
+
+            // Simulate real-time messages (replace with actual WebSocket/SSE)
+            simulateCollaboration(task);
+        }
+
+        function simulateCollaboration(task) {
+            const sequence = [
+                { delay: 100, action: () => {
+                    addMessage('claude', '📋 Analyzing task...', 'normal');
+                    setProcessing('claude', true);
+                    updateStatus('claude', 'active');
+                    activeModels++;
+                }},
+                { delay: 500, action: () => {
+                    addMessage('claude', 'Delegating to team:', 'normal');
+                    addMessage('claude', '• LLAMA: Generate fix', 'normal');
+                    addMessage('claude', '• GROK: Optimize perf', 'normal');
+                    addMessage('claude', '• GEMINI: Create tests', 'normal');
+                }},
+                { delay: 1000, action: () => {
+                    setProcessing('llama', true);
+                    setProcessing('grok', true);
+                    setProcessing('gemini', true);
+                    updateStatus('llama', 'active');
+                    updateStatus('grok', 'active');
+                    updateStatus('gemini', 'active');
+                    activeModels += 3;
+                    
+                    addMessage('llama', 'ACK: Generating code...', 'normal');
+                    addMessage('grok', 'ACK: Analyzing perf...', 'normal');
+                    addMessage('gemini', 'ACK: Writing tests...', 'normal');
+                }},
+                { delay: 2000, action: () => {
+                    addMessage('llama', 'FIX: Change <= to <', 'success');
+                    addMessage('llama', 'ADD: Null check', 'success');
+                    tokenCount += 150;
+                    totalCost += 0.0002;
+                }},
+                { delay: 2500, action: () => {
+                    addMessage('grok', 'OPT: Use for-of loop', 'success');
+                    addMessage('grok', 'PERF: +35% faster', 'success');
+                    tokenCount += 120;
+                    totalCost += 0.0001;
+                }},
+                { delay: 3000, action: () => {
+                    addMessage('gemini', 'TEST: 5 cases added', 'success');
+                    addMessage('gemini', 'EDGE: Null handling', 'success');
+                    tokenCount += 180;
+                    totalCost += 0.0001;
+                }},
+                { delay: 3500, action: () => {
+                    setProcessing('chatgpt', true);
+                    setProcessing('copilot', true);
+                    updateStatus('chatgpt', 'active');
+                    updateStatus('copilot', 'active');
+                    activeModels += 2;
+                    
+                    addMessage('chatgpt', 'UI: Error boundaries', 'normal');
+                    addMessage('copilot', 'REVIEW: LGTM', 'success');
+                    tokenCount += 80;
+                }},
+                { delay: 4000, action: () => {
+                    addMessage('claude', '✅ Consensus reached', 'success');
+                    setProcessing('claude', false);
+                    
+                    addMessage('consensus', '=== FINAL SOLUTION ===', 'success');
+                    addMessage('consensus', '1. Fixed array bounds', 'normal');
+                    addMessage('consensus', '2. Added null checks', 'normal');
+                    addMessage('consensus', '3. Optimized loop', 'normal');
+                    addMessage('consensus', '4. Tests complete', 'normal');
+                    addMessage('consensus', 'QUALITY: 95/100', 'success');
+                }},
+                { delay: 4500, action: () => {
+                    // Stop all processing
+                    ['claude', 'llama', 'grok', 'gemini', 'chatgpt', 'copilot'].forEach(model => {
+                        setProcessing(model, false);
+                    });
+                    
+                    document.getElementById('startBtn').disabled = false;
+                    startTime = null;
+                }}
+            ];
+
+            // Execute sequence
+            sequence.forEach(step => {
+                setTimeout(() => {
+                    step.action();
+                    updateStats();
+                }, step.delay);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('totalCost').textContent = totalCost.toFixed(4);
+            document.getElementById('tokenCount').textContent = tokenCount;
+            document.getElementById('activeModels').textContent = `${activeModels}/6`;
+        }
+
+        // Connect to real backend
+        function connectToBackend() {
+            eventSource = new EventSource('http://localhost:3456/events');
+            
+            eventSource.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                switch(data.type) {
+                    case 'connected':
+                    case 'status':
+                        console.log('Backend:', data.message);
+                        if (data.status === 'ready') {
+                            document.getElementById('mainStatus').classList.add('connected');
+                        }
+                        break;
+                        
+                    case 'delegate':
+                    case 'message':
+                    case 'response':
+                        addMessage(data.model, data.message, 
+                                 data.status === 'error' ? 'error' : 
+                                 data.status === 'success' ? 'success' : 'normal');
+                        if (data.status === 'processing' || data.status === 'active') {
+                            setProcessing(data.model, true);
+                            updateStatus(data.model, 'active');
+                        } else {
+                            setProcessing(data.model, false);
+                        }
+                        break;
+                        
+                    case 'stats':
+                        tokenCount = data.tokens || tokenCount;
+                        totalCost = data.cost || totalCost;
+                        updateStats();
+                        break;
+                        
+                    case 'complete':
+                        addMessage('consensus', '=== COLLABORATION COMPLETE ===', 'success');
+                        if (data.result && data.result.summary) {
+                            addMessage('consensus', data.result.summary, 'normal');
+                        }
+                        document.getElementById('startBtn').disabled = false;
+                        break;
+                        
+                    case 'error':
+                        addMessage(data.model || 'consensus', `ERROR: ${data.message}`, 'error');
+                        break;
+                }
+            };
+            
+            eventSource.onerror = (error) => {
+                console.error('SSE Error:', error);
+                document.getElementById('mainStatus').classList.remove('connected');
+            };
+        }
+
+        // Call real backend API
+        async function startRealCollaboration() {
+            const task = document.getElementById('taskInput').value;
+            if (!task) return;
+
+            // Reset UI
+            document.querySelectorAll('.llm-messages').forEach(el => el.innerHTML = '');
+            document.getElementById('startBtn').disabled = true;
+            
+            totalCost = 0;
+            tokenCount = 0;
+            activeModels = 0;
+            startTime = Date.now();
+
+            // Start timer
+            const timerInterval = setInterval(() => {
+                if (startTime) {
+                    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                    document.getElementById('elapsedTime').textContent = `${elapsed}s`;
+                }
+            }, 100);
+
+            try {
+                const response = await fetch('http://localhost:3003/collaborate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ task })
+                });
+
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || 'Collaboration failed');
+                }
+
+                // Update final stats
+                totalCost = result.cost || 0;
+                tokenCount = result.tokens || 0;
+                updateStats();
+
+            } catch (error) {
+                addMessage('consensus', `Error: ${error.message}`, 'error');
+                document.getElementById('startBtn').disabled = false;
+            } finally {
+                clearInterval(timerInterval);
+                startTime = null;
+            }
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            updateStats();
+            connectToBackend(); // Connect to real backend
+            
+            // Also keep simulation for demo
+            if (!eventSource) {
+                console.log('Backend not available, using simulation mode');
+                document.getElementById('startBtn').onclick = startCollaboration;
+            }
+        };
+    </script>
+</body>
+</html>

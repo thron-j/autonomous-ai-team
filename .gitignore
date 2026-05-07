@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+config/api_keys.json
+*.log
+logs/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.tmp
+package-lock.json
+yarn.lock

@@ -1,0 +1,18 @@
+{
+  "novita": "YOUR_NOVITA_API_KEY_HERE",
+  "grok": "YOUR_GROK_API_KEY_HERE",
+  "github_token": "Already configured via gh auth",
+  "instructions": {
+    "novita": "Get your API key from https://novita.ai/dashboard/api-keys",
+    "grok": "Get your API key from https://console.x.ai/",
+    "github": "Already authenticated - use 'gh auth status' to verify",
+    "usage": "Copy this file to api_keys.json and add your actual keys"
+  },
+  "endpoints": {
+    "llama": "https://api.novita.ai/v3/openai/chat/completions",
+    "grok": "https://api.x.ai/v1/chat/completions",
+    "gemini_via_github": "gh copilot explain --model google/gemini-flash-1.5",
+    "chatgpt_via_github": "gh copilot explain --model gpt-4o-mini",
+    "copilot_cli": "gh copilot suggest"
+  }
+}
