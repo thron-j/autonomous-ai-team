@@ -2,6 +2,8 @@
 
 A multi-agent coordination framework — multiple AI specialists running in parallel, each with a defined role, coordinated by an orchestrator that delegates tasks, audits work, and self-heals.
 
+**Community:** [Join the JE Horizon Discord][je-horizon-discord] for questions, benchmarks, and early access.
+
 ## What it does
 
 Separate agent processes with independent context windows, structured handoffs, an audit trail, and an orchestrator that can stop and re-spawn an agent that stalls.
@@ -87,3 +89,7 @@ Credit for the original repository material.
   note = {Thomas D. Jarvis, JE Horizon LLC (https://jehorizon.com)}
 }
 ```
+
+Questions or feedback? [Join the JE Horizon Discord][je-horizon-discord].
+
+[je-horizon-discord]: https://discord.gg/PtuHZDv5ju
