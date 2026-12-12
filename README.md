@@ -71,3 +71,19 @@ Early prototype, kept as a reference. This work grew into a larger multi-model e
 ## License
 
 See repo for licensing. Educational and research use; production deployment requires contact.
+
+## Attribution
+
+Credit for the original repository material.
+
+> Thomas D. Jarvis, JE Horizon LLC (https://jehorizon.com)
+
+```bibtex
+@misc{jarvis2026autonomousaiteam,
+  author = {Jarvis, Thomas D.},
+  title = {Autonomous AI Team},
+  year = {2026},
+  url = {https://github.com/thron-j/autonomous-ai-team},
+  note = {Thomas D. Jarvis, JE Horizon LLC (https://jehorizon.com)}
+}
+```
